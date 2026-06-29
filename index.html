@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FocusAbility - Gestor de Tareas Accesible (WCAG 2.2)</title>
+  
+  <!-- Tailwind CSS para el diseño moderno y adaptable -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons para el apartado visual (con tratamiento aria-hidden) -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* Estilos de accesibilidad personalizados (WCAG 2.2) */
+    .focus-ring:focus-visible {
+      outline: 4px solid #4f46e5 !important;
+      outline-offset: 4px !important;
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.4) !important;
+    }
+
+    /* Fuente especial para dislexia */
+    .font-dyslexic {
+      font-family: 'OpenDyslexic', 'Comic Sans MS', sans-serif !important;
+    }
+
+    /* Skip Link: Salto de accesibilidad para teclado */
+    .skip-link {
+      position: absolute;
+      top: -100px;
+      left: 10px;
+      background: #4f46e5;
+      color: white;
+      padding: 10px 20px;
+      z-index: 100;
+      transition: top 0.2s;
+    }
+    .skip-link:focus {
+      top: 10px;
+    }
+
+    /* Filtro de escala de grises */
+    .grayscale-mode {
+      filter: grayscale(100%) !important;
+    }
+  </style>
+</head>
+<body id="body-app" class="bg-slate-50 text-slate-900 font-sans min-h-screen flex flex-col transition-colors duration-300">
+
+  <!-- Enlace de salto de accesibilidad (Requisito WCAG 2.4.1) -->
+  <a href="#contenido-principal" class="skip-link rounded-lg font-bold text-sm">
+    Saltar al contenido principal (Skip to content)
+  </a>
+
+  <!-- ==========================================
+       BARRA DE ACCESIBILIDAD Y CONTROL (WCAG 1.4)
+       ========================================== -->
+  <div class="bg-slate-900 text-white text-xs py-2 px-4 flex flex-wrap justify-between items-center gap-2 border-b border-slate-800" role="complementary" aria-label="Controles de accesibilidad">
+    <div class="flex items-center gap-2">
+      <span class="font-semibold"><i data-lucide="accessibility" class="w-4 h-4 inline mr-1" aria-hidden="true"></i> Panel de Accesibilidad:</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-4">
+      <!-- Ajuste de tamaño de texto -->
+      <div class="flex items-center gap-1.5">
+        <span id="label-zoom">Tamaño de Texto:</span>
+        <button onclick="adjustTextSize(-1)" class="bg-slate-800 hover:bg-slate-700 p-1 rounded border border-slate-700 min-w-[24px]" aria-label="Disminuir tamaño de letra">A-</button>
+        <button onclick="adjustTextSize(1)" class="bg-slate-800 hover:bg-slate-700 p-1 rounded border border-slate-700 min-w-[24px]" aria-label="Aumentar tamaño de letra">A+</button>
+      </div>
+
+      <!-- Ajustes Visuales Especiales -->
+      <button onclick="toggleDyslexiaFont()" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded border border-slate-700" aria-label="Alternar tipografía adaptada para dislexia">
+        Fuente Dislexia
+      </button>
+
+      <button onclick="toggleGrayscale()" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded border border-slate-700" aria-label="Alternar modo escala de grises para daltonismo">
+        Escala de Grises
+      </button>
+
+      <!-- Toggle Modo de Contraste -->
+      <button onclick="toggleTheme()" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded border border-slate-700 flex items-center gap-1" id="theme-btn" aria-label="Cambiar a modo de alto contraste oscuro">
+        <i data-lucide="moon" class="w-3.5 h-3.5" aria-hidden="true"></i> <span id="theme-text">Modo Oscuro</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       CABECERA Y NAVEGACIÓN PRINCIPAL
+       ========================================== -->
+  <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 py-4 px-6 md:px-12 flex justify-between items-center transition-colors duration-300">
+    <div class="flex items-center gap-3">
+      <div class="bg-indigo-600 p-2 rounded-xl text-white">
+        <i data-lucide="brain" class="w-6 h-6" aria-hidden="true"></i>
+      </div>
+      <div>
+        <span class="font-extrabold text-lg text-indigo-600 dark:text-indigo-400">FocusAbility</span>
+        <span class="block text-[9px] text-slate-400 dark:text-slate-500 uppercase tracking-widest font-bold">Inclusión Cognitiva</span>
+      </div>
+    </div>
+
+    <!-- Menú de navegación semántico (Requisito WCAG 1.3.1) -->
+    <nav aria-label="Navegación principal de la página">
+      <ul class="flex items-center gap-2 md:gap-4">
+        <li>
+          <button onclick="switchView('view-home')" id="nav-view-home" class="px-3.5 py-2 rounded-lg text-sm font-semibold text-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 dark:text-indigo-300 focus-ring" aria-current="page">
+            Inicio
+          </button>
+        </li>
+        <li>
+          <button onclick="switchView('view-login')" id="nav-view-login" class="px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 focus-ring">
+            Conectarse
+          </button>
+        </li>
+        <li>
+          <button onclick="switchView('view-dashboard')" id="nav-view-dashboard" class="px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 focus-ring">
+            Tablero
+          </button>
+        </li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- Contenedor del contenido principal dinámico -->
+  <main id="contenido-principal" class="flex-1" tabindex="-1">
+
+    <!-- ==========================================
+         VISTA 1: INICIO / LANDING (HOME)
+         ========================================== -->
+    <section id="view-home" class="view-section py-12 px-6 md:px-12 max-w-6xl mx-auto space-y-12 animate-fade-in">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-7 space-y-6">
+          <h1 class="text-3xl md:text-5xl font-black tracking-tight text-slate-900 dark:text-white leading-tight">
+            La plataforma de tus sueños para <span class="text-indigo-600 dark:text-indigo-400">organizar tu mente</span> de forma accesible.
+          </h1>
+          <p class="text-base md:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
+            FocusAbility es un gestor inteligente de tareas pensado en la inclusión. Desarrollado con los más altos estándares de accesibilidad universal **WCAG 2.2**, adaptándose a la diversidad cognitiva, visual y auditiva.
+          </p>
+          <div class="flex flex-wrap gap-4 pt-2">
+            <button onclick="switchView('view-login')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-xl text-sm transition-colors focus-ring">
+              Comenzar Gratis Ahora
+            </button>
+            <button onclick="switchView('view-dashboard')" class="border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold py-3 px-6 rounded-xl text-sm transition-colors focus-ring">
+              Probar Tablero Interactivo
+            </button>
+          </div>
+        </div>
+        
+        <!-- Ilustración accesible -->
+        <div class="lg:col-span-5 flex justify-center">
+          <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xl max-w-sm w-full text-center space-y-4">
+            <div class="w-16 h-16 bg-emerald-100 dark:bg-emerald-950/50 rounded-full flex items-center justify-center mx-auto text-emerald-600">
+              <i data-lucide="shield-check" class="w-8 h-8" aria-hidden="true"></i>
+            </div>
+            <h2 class="text-lg font-bold dark:text-white">Cumplimiento WCAG 2.2</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Cumple con las directrices de contraste de texto, navegación lógica por pestañas, y controles sin trampas de teclado.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grid de características técnicas de accesibilidad -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6">
+        <div class="bg-white dark:bg-slate-800 p-6 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-3">
+          <div class="text-indigo-600"><i data-lucide="keyboard" class="w-6 h-6" aria-hidden="true"></i></div>
+          <h3 class="font-bold dark:text-white">Teclado Amigable</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Toda la navegación y botones son completamente operables utilizando únicamente la tecla Tabulador y Enter.</p>
+        </div>
+        <div class="bg-white dark:bg-slate-800 p-6 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-3">
+          <div class="text-indigo-600"><i data-lucide="sun-moon" class="w-6 h-6" aria-hidden="true"></i></div>
+          <h3 class="font-bold dark:text-white">Modo Contraste Alto</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Visualizaciones alternativas claras con relaciones de contraste superiores a 7:1 para personas con daltonismo.</p>
+        </div>
+        <div class="bg-white dark:bg-slate-800 p-6 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-3">
+          <div class="text-indigo-600"><i data-lucide="message-square-text" class="w-6 h-6" aria-hidden="true"></i></div>
+          <h3 class="font-bold dark:text-white">Soporte por Voz</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">El contenido del tablero se puede leer en voz alta mediante síntesis de voz del navegador con un solo clic.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VISTA 2: FORMULARIO DE ACCESO (LOGIN)
+         ========================================== -->
+    <section id="view-login" class="view-section py-12 px-6 hidden max-w-md mx-auto animate-fade-in">
+      <div class="bg-white dark:bg-slate-800 p-8 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xl space-y-6">
+        <div class="text-center space-y-1">
+          <h1 class="text-2xl font-bold dark:text-white">Ingreso a tu Portal</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Ingresa tus credenciales institucionales.</p>
+        </div>
+
+        <!-- Alerta de Error General Accesible (Requisito WCAG 3.3.1 y 3.3.3) -->
+        <div id="login-error-summary" class="hidden bg-red-50 dark:bg-red-950/30 border-l-4 border-red-500 p-3.5 rounded text-xs text-red-700 dark:text-red-400" role="alert" aria-live="assertive">
+          <strong class="font-bold block">Por favor, corrija los siguientes errores:</strong>
+          <span id="login-error-text">Campos incompletos o erróneos.</span>
+        </div>
+
+        <form class="space-y-4" onsubmit="handleLoginSubmit(event)" novalidate>
+          <!-- Campo Usuario -->
+          <div class="space-y-1.5">
+            <label for="login-email" class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              Correo Institucional <span class="text-red-500" aria-hidden="true">*</span>
+            </label>
+            <input 
+              type="email" 
+              id="login-email" 
+              class="w-full text-sm px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus-ring dark:text-white" 
+              placeholder="nombre@utm.edu.ec"
+              aria-required="true"
+              aria-describedby="login-email-error"
+            >
+            <p id="login-email-error" class="hidden text-[10px] text-red-500 font-semibold" aria-live="polite">
+              Ingrese un correo institucional válido (@utm.edu.ec).
+            </p>
+          </div>
+
+          <!-- Campo Contraseña -->
+          <div class="space-y-1.5">
+            <label for="login-password" class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              Contraseña <span class="text-red-500" aria-hidden="true">*</span>
+            </label>
+            <input 
+              type="password" 
+              id="login-password" 
+              class="w-full text-sm px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus-ring dark:text-white"
+              aria-required="true"
+              aria-describedby="login-password-error"
+            >
+            <p id="login-password-error" class="hidden text-[10px] text-red-500 font-semibold" aria-live="polite">
+              La contraseña debe tener al menos 6 caracteres.
+            </p>
+          </div>
+
+          <!-- Botón de Envío -->
+          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl text-sm transition-colors focus-ring">
+            Iniciar Sesión
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VISTA 3: DASHBOARD / TABLERO DE TAREAS
+         ========================================== -->
+    <section id="view-dashboard" class="view-section py-12 px-6 md:px-12 max-w-6xl mx-auto hidden space-y-6 animate-fade-in">
+      <div class="border-b border-slate-200 dark:border-slate-800 pb-4 flex flex-col md:flex-row justify-between md:items-center gap-4">
+        <div>
+          <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight dark:text-white">Panel de Tareas Diarias</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            Administra tus actividades con soporte de accesibilidad cognitiva y síntesis de voz.
+          </p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="readDashboardAloud()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400 px-4 py-2.5 rounded-xl font-bold text-xs transition-colors flex items-center gap-2 focus-ring" aria-label="Leer todas las tareas del tablero en voz alta">
+            <i data-lucide="volume-2" class="w-4 h-4" aria-hidden="true"></i> Lector de Voz
+          </button>
+        </div>
+      </div>
+
+      <!-- Layout de dos columnas para el Tablero -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Columna 1: Formulario para añadir nueva tarea (Requisito 3.3) -->
+        <div class="lg:col-span-4 bg-white dark:bg-slate-800 p-6 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-4 self-start">
+          <h2 class="text-md font-bold dark:text-white">Crear Nueva Tarea</h2>
+          
+          <div id="task-error-alert" class="hidden bg-red-50 border-l-4 border-red-500 p-2.5 rounded text-[10px] text-red-700 font-semibold" role="alert" aria-live="assertive">
+            Escriba una descripción de la tarea primero.
+          </div>
+
+          <div class="space-y-4">
+            <div class="space-y-1.5">
+              <label for="task-desc" class="block text-xs font-semibold text-slate-500 dark:text-slate-400">Descripción de la Tarea</label>
+              <input type="text" id="task-desc" class="w-full text-xs px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus-ring dark:text-white" placeholder="Ej. Estudiar para examen de IHC">
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="task-priority" class="block text-xs font-semibold text-slate-500 dark:text-slate-400">Prioridad</label>
+              <select id="task-priority" class="w-full text-xs px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus-ring dark:text-white">
+                <option value="baja">Baja Prioridad</option>
+                <option value="media">Media Prioridad</option>
+                <option value="alta">Alta Prioridad</option>
+              </select>
+            </div>
+
+            <button onclick="addTask()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-lg text-xs transition-colors focus-ring">
+              Añadir Tarea
+            </button>
+          </div>
+        </div>
+
+        <!-- Columna 2: Lista interactiva de tareas -->
+        <div class="lg:col-span-8 bg-white dark:bg-slate-800 p-6 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col">
+          <h2 class="text-md font-bold dark:text-white mb-4 flex items-center justify-between">
+            <span>Listado de Tareas Activadas</span>
+            <span id="task-counter" class="text-xs bg-slate-100 dark:bg-slate-700 px-2.5 py-1 rounded-full text-slate-500 dark:text-slate-300 font-mono">2 pendientes</span>
+          </h2>
+
+          <!-- Alerta de actualizaciones en vivo (Aria Live - Requisito WCAG 4.1.3) -->
+          <div id="live-announcer" class="sr-only" role="status" aria-live="polite"></div>
+
+          <!-- Listado de tareas dinámico -->
+          <ul id="task-list" class="divide-y divide-slate-100 dark:divide-slate-700" aria-label="Tareas pendientes">
+            <!-- Tarea 1 -->
+            <li class="py-4 flex items-center justify-between gap-4" id="task-t1">
+              <div class="flex items-start gap-3">
+                <button onclick="toggleTaskCompletion('task-t1')" class="mt-1 w-5 h-5 rounded border border-slate-300 dark:border-slate-600 flex items-center justify-center focus-ring" aria-label="Marcar como completada: Implementar carátula de la tarea en formato Word">
+                  <span class="hidden text-emerald-500">✓</span>
+                </button>
+                <div>
+                  <p class="text-xs font-bold dark:text-white" id="task-desc-t1">Implementar carátula de la tarea en formato Word</p>
+                  <span class="inline-block mt-1 px-2 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200 dark:border-amber-800">Media</span>
+                </div>
+              </div>
+              <button onclick="deleteTask('task-t1')" class="text-red-500 hover:text-red-600 focus-ring p-1" aria-label="Eliminar tarea: Implementar carátula de la tarea en formato Word">
+                <i data-lucide="trash-2" class="w-4 h-4" aria-hidden="true"></i>
+              </button>
+            </li>
+            
+            <!-- Tarea 2 -->
+            <li class="py-4 flex items-center justify-between gap-4" id="task-t2">
+              <div class="flex items-start gap-3">
+                <button onclick="toggleTaskCompletion('task-t2')" class="mt-1 w-5 h-5 rounded border border-slate-300 dark:border-slate-600 flex items-center justify-center focus-ring" aria-label="Marcar como completada: Grabar video demostrativo de accesibilidad">
+                  <span class="hidden text-emerald-500">✓</span>
+                </button>
+                <div>
+                  <p class="text-xs font-bold dark:text-white" id="task-desc-t2">Grabar video demostrativo de accesibilidad</p>
+                  <span class="inline-block mt-1 px-2 py-0.5 rounded text-[9px] font-bold uppercase bg-red-50 text-red-500 dark:bg-red-950/40 dark:text-red-400 border border-red-200 dark:border-red-800">Alta</span>
+                </div>
+              </div>
+              <button onclick="deleteTask('task-t2')" class="text-red-500 hover:text-red-600 focus-ring p-1" aria-label="Eliminar tarea: Grabar video demostrativo de accesibilidad">
+                <i data-lucide="trash-2" class="w-4 h-4" aria-hidden="true"></i>
+              </button>
+            </li>
+          </ul>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==========================================
+       PIE DE PÁGINA SEMÁNTICO (WCAG 1.3.1)
+       ========================================== -->
+  <footer class="bg-slate-900 text-slate-400 text-xs py-8 px-6 text-center border-t border-slate-800" role="contentinfo">
+    <div class="max-w-4xl mx-auto space-y-4">
+      <p class="font-semibold text-slate-300">Universidad Técnica de Manabí (UTM)</p>
+      <p>Módulo de Interacción Humano Computador | Actividad Práctica #7</p>
+      <div class="flex justify-center gap-4 text-indigo-400 font-semibold">
+        <a href="#contenido-principal" class="hover:underline focus-ring p-1">Subir al Inicio</a>
+        <span>•</span>
+        <span class="text-emerald-500">Aprobado bajo criterios de Accesibilidad Web Universal</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==========================================
+       LÓGICA JAVASCRIPT ACCESIBLE Y DINÁMICA
+       ========================================== -->
+  <script>
+    // Inicialización de iconos Lucide
+    lucide.createIcons();
+
+    let currentTextSize = 100; // Porcentaje de tamaño de texto
+    const liveAnnouncer = document.getElementById('live-announcer');
+
+    // 1. AJUSTE DE TAMAÑO DE TEXTO (WCAG 1.4.4 - Zoom de texto)
+    function adjustTextSize(direction) {
+      currentTextSize += (direction * 10);
+      if (currentTextSize < 80) currentTextSize = 80;
+      if (currentTextSize > 150) currentTextSize = 150;
+      document.body.style.fontSize = `${currentTextSize}%`;
+      announceLive(`Tamaño de texto ajustado al ${currentTextSize} por ciento.`);
+    }
+
+    // 2. FUENTE ESPECIAL PARA DISLEXIA
+    function toggleDyslexiaFont() {
+      document.body.classList.toggle('font-dyslexic');
+      const isDyslexic = document.body.classList.contains('font-dyslexic');
+      announceLive(isDyslexic ? "Fuente para dislexia activada." : "Fuente para dislexia desactivada.");
+    }
+
+    // 3. ESCALA DE GRISES (WCAG 1.4.1 - Daltonismo)
+    function toggleGrayscale() {
+      document.getElementById('body-app').classList.toggle('grayscale-mode');
+      const isGrayscale = document.getElementById('body-app').classList.contains('grayscale-mode');
+      announceLive(isGrayscale ? "Modo de escala de grises activado." : "Modo de escala de grises desactivado.");
+    }
+
+    // 4. MODO ALTO CONTRASTE OSCURO (WCAG 1.4.3 - Relaciones de contraste de color)
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      const btnText = document.getElementById('theme-text');
+      const btn = document.getElementById('theme-btn');
+
+      if (isDark) {
+        btnText.innerText = "Modo Claro";
+        btn.setAttribute('aria-label', 'Cambiar a modo de contraste claro');
+        announceLive("Modo de alto contraste oscuro activado.");
+      } else {
+        btnText.innerText = "Modo Oscuro";
+        btn.setAttribute('aria-label', 'Cambiar a modo de alto contraste oscuro');
+        announceLive("Modo de contraste claro activado.");
+      }
+    }
+
+    // 5. CAMBIO DE VISTA SEMÁNTICO (SPA Accesible)
+    function switchView(viewId) {
+      document.querySelectorAll('.view-section').forEach(section => {
+        section.classList.add('hidden');
+      });
+      document.getElementById(viewId).classList.remove('hidden');
+
+      // Actualizar estados del menú de navegación (WCAG 1.3.1)
+      document.querySelectorAll('nav button').forEach(btn => {
+        btn.classList.remove('text-indigo-600', 'bg-indigo-50', 'dark:bg-indigo-950/40', 'dark:text-indigo-300');
+        btn.classList.add('text-slate-600', 'dark:text-slate-300');
+        btn.removeAttribute('aria-current');
+      });
+
+      const activeNavBtn = document.getElementById(`nav-${viewId}`);
+      if (activeNavBtn) {
+        activeNavBtn.classList.add('text-indigo-600', 'bg-indigo-50', 'dark:bg-indigo-950/40', 'dark:text-indigo-300');
+        activeNavBtn.setAttribute('aria-current', 'page');
+      }
+
+      // Mover el foco del teclado al contenedor principal para facilitar la navegación (WCAG 2.4.3)
+      const mainElement = document.getElementById('contenido-principal');
+      mainElement.focus();
+
+      // Anuncio por voz del cambio de pantalla
+      const pageTitle = {
+        'view-home': "Pantalla de inicio",
+        'view-login': "Formulario de ingreso",
+        'view-dashboard': "Panel de control de tareas"
+      };
+      announceLive(`Cargado correctamente: ${pageTitle[viewId]}`);
+    }
+
+    // 6. VALIDACIÓN ACCESIBLE DE FORMULARIO DE ACCESO (WCAG 3.3.1)
+    function handleLoginSubmit(event) {
+      event.preventDefault();
+      
+      const emailInput = document.getElementById('login-email');
+      const passwordInput = document.getElementById('login-password');
+      const emailError = document.getElementById('login-email-error');
+      const passwordError = document.getElementById('login-password-error');
+      const errorSummary = document.getElementById('login-error-summary');
+      const errorText = document.getElementById('login-error-text');
+
+      let hasErrors = false;
+      let errorsList = [];
+
+      // Validar Email institucional UTM
+      if (!emailInput.value.endsWith('@utm.edu.ec')) {
+        emailError.classList.remove('hidden');
+        emailInput.setAttribute('aria-invalid', 'true');
+        emailInput.classList.add('border-red-500');
+        errorsList.push("El correo electrónico debe ser de dominio institucional (@utm.edu.ec).");
+        hasErrors = true;
+      } else {
+        emailError.classList.add('hidden');
+        emailInput.removeAttribute('aria-invalid');
+        emailInput.classList.remove('border-red-500');
+      }
+
+      // Validar Contraseña
+      if (passwordInput.value.length < 6) {
+        passwordError.classList.remove('hidden');
+        passwordInput.setAttribute('aria-invalid', 'true');
+        passwordInput.classList.add('border-red-500');
+        errorsList.push("La contraseña debe tener al menos 6 caracteres.");
+        hasErrors = true;
+      } else {
+        passwordError.classList.add('hidden');
+        passwordInput.removeAttribute('aria-invalid');
+        passwordInput.classList.remove('border-red-500');
+      }
+
+      // Resumen de errores
+      if (hasErrors) {
+        errorSummary.classList.remove('hidden');
+        errorText.innerHTML = errorsList.join('<br>');
+        errorSummary.focus();
+        announceLive("Error al enviar el formulario. Por favor, revise los campos e intente de nuevo.");
+      } else {
+        errorSummary.classList.add('hidden');
+        // Redirigir dinámicamente al Dashboard tras acceso exitoso
+        switchView('view-dashboard');
+        announceLive("Ingreso correcto al sistema. Cargado panel de tareas.");
+      }
+    }
+
+    // 7. GESTIÓN DE TAREAS (WCAG 4.1.3 - Mensajes de estado en tiempo real)
+    function addTask() {
+      const taskInput = document.getElementById('task-desc');
+      const prioritySelect = document.getElementById('task-priority');
+      const taskError = document.getElementById('task-error-alert');
+
+      if (taskInput.value.trim() === "") {
+        taskError.classList.remove('hidden');
+        taskInput.focus();
+        return;
+      }
+
+      taskError.classList.add('hidden');
+      const taskId = "task-" + Date.now();
+      const taskText = taskInput.value;
+      const priorityText = prioritySelect.value;
+
+      // Colores de prioridad accesibles
+      const colors = {
+        'baja': 'bg-emerald-50 text-emerald-500 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200',
+        'media': 'bg-amber-50 text-amber-500 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200',
+        'alta': 'bg-red-50 text-red-500 dark:bg-red-950/40 dark:text-red-400 border border-red-200'
+      };
+
+      const li = document.createElement('li');
+      li.className = "py-4 flex items-center justify-between gap-4 animate-fade-in";
+      li.id = taskId;
+      li.innerHTML = `
+        <div class="flex items-start gap-3">
+          <button onclick="toggleTaskCompletion('${taskId}')" class="mt-1 w-5 h-5 rounded border border-slate-300 dark:border-slate-600 flex items-center justify-center focus-ring" aria-label="Marcar como completada: ${taskText}">
+            <span class="hidden text-emerald-500">✓</span>
+          </button>
+          <div>
+            <p class="text-xs font-bold dark:text-white" id="task-desc-${taskId}">${taskText}</p>
+            <span class="inline-block mt-1 px-2 py-0.5 rounded text-[9px] font-bold uppercase ${colors[priorityText]}">${priorityText}</span>
+          </div>
+        </div>
+        <button onclick="deleteTask('${taskId}')" class="text-red-500 hover:text-red-600 focus-ring p-1" aria-label="Eliminar tarea: ${taskText}">
+          <i data-lucide="trash-2" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+      `;
+
+      document.getElementById('task-list').appendChild(li);
+      lucide.createIcons(); // Recargar iconos de Lucide
+
+      taskInput.value = ""; // Limpiar campo
+      updateTaskCount();
+      announceLive(`Tarea añadida: ${taskText}.`);
+    }
+
+    function deleteTask(taskId) {
+      const taskText = document.getElementById(`task-desc-${taskId}`).innerText;
+      document.getElementById(taskId).remove();
+      updateTaskCount();
+      announceLive(`Tarea eliminada: ${taskText}.`);
+    }
+
+    function toggleTaskCompletion(taskId) {
+      const li = document.getElementById(taskId);
+      const text = li.querySelector('p');
+      const checkSpan = li.querySelector('span');
+
+      text.classList.toggle('line-through');
+      text.classList.toggle('text-slate-400');
+      checkSpan.classList.toggle('hidden');
+
+      const isCompleted = text.classList.contains('line-through');
+      announceLive(`Tarea modificada: ${text.innerText} marcada como ${isCompleted ? 'completada' : 'pendiente'}.`);
+    }
+
+    function updateTaskCount() {
+      const count = document.getElementById('task-list').children.length;
+      document.getElementById('task-counter').innerText = `${count} pendientes`;
+    }
+
+    // 8. SÍNTESIS DE VOZ (Lector integrado - WCAG 3.1)
+    function readDashboardAloud() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel(); // Detener cualquier reproducción en curso
+        const tasks = document.querySelectorAll('#task-list li');
+        let textToRead = "Estas son tus tareas pendientes en el panel de control: ";
+
+        if (tasks.length === 0) {
+          textToRead = "No tienes tareas registradas actualmente en tu panel de control.";
+        } else {
+          tasks.forEach((task, index) => {
+            const desc = task.querySelector('p').innerText;
+            textToRead += `Tarea número ${index + 1}: ${desc}. `;
+          });
+        }
+
+        const utterance = new SpeechSynthesisUtterance(textToRead);
+        utterance.lang = 'es-ES';
+        window.speechSynthesis.speak(utterance);
+      } else {
+        alert("Lo siento, su navegador no es compatible con el lector de voz sintético.");
+      }
+    }
+
+    // Función auxiliar para anunciador en vivo (Aria Live)
+    function announceLive(message) {
+      liveAnnouncer.innerText = message;
+    }
+  </script>
+</body>
+</html>
